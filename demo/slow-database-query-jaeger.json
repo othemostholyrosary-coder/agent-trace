@@ -1,0 +1,542 @@
+{
+  "data": [
+    {
+      "traceID": "9f81c2b7a45e6d30",
+      "spans": [
+        {
+          "traceID": "9f81c2b7a45e6d30",
+          "spanID": "b0101010101",
+          "operationName": "GET /reports/monthly",
+          "references": [],
+          "startTime": 1700003600000000,
+          "duration": 1840000,
+          "tags": [
+            {
+              "key": "span.kind",
+              "type": "string",
+              "value": "server"
+            },
+            {
+              "key": "http.method",
+              "type": "string",
+              "value": "GET"
+            },
+            {
+              "key": "http.status_code",
+              "type": "int64",
+              "value": 200
+            },
+            {
+              "key": "http.url",
+              "type": "string",
+              "value": "https://api.internal/reports/monthly?month=2023-10"
+            }
+          ],
+          "logs": [],
+          "processID": "p1"
+        },
+        {
+          "traceID": "9f81c2b7a45e6d30",
+          "spanID": "b0202020202",
+          "operationName": "reports.Generate",
+          "references": [
+            {
+              "refType": "CHILD_OF",
+              "traceID": "9f81c2b7a45e6d30",
+              "spanID": "b0101010101"
+            }
+          ],
+          "startTime": 1700003600005000,
+          "duration": 1830000,
+          "tags": [
+            {
+              "key": "span.kind",
+              "type": "string",
+              "value": "client"
+            },
+            {
+              "key": "rpc.system",
+              "type": "string",
+              "value": "grpc"
+            }
+          ],
+          "logs": [],
+          "processID": "p1"
+        },
+        {
+          "traceID": "9f81c2b7a45e6d30",
+          "spanID": "b0303030303",
+          "operationName": "reports.ReportService/Generate",
+          "references": [
+            {
+              "refType": "CHILD_OF",
+              "traceID": "9f81c2b7a45e6d30",
+              "spanID": "b0202020202"
+            }
+          ],
+          "startTime": 1700003600007000,
+          "duration": 1825000,
+          "tags": [
+            {
+              "key": "span.kind",
+              "type": "string",
+              "value": "server"
+            },
+            {
+              "key": "report.month",
+              "type": "string",
+              "value": "2023-10"
+            }
+          ],
+          "logs": [],
+          "processID": "p2"
+        },
+        {
+          "traceID": "9f81c2b7a45e6d30",
+          "spanID": "b0404040404",
+          "operationName": "SELECT users",
+          "references": [
+            {
+              "refType": "CHILD_OF",
+              "traceID": "9f81c2b7a45e6d30",
+              "spanID": "b0303030303"
+            }
+          ],
+          "startTime": 1700003600012000,
+          "duration": 28000,
+          "tags": [
+            {
+              "key": "span.kind",
+              "type": "string",
+              "value": "client"
+            },
+            {
+              "key": "db.type",
+              "type": "string",
+              "value": "sql"
+            },
+            {
+              "key": "db.statement",
+              "type": "string",
+              "value": "SELECT id, name FROM users WHERE tenant_id = $1"
+            },
+            {
+              "key": "db.rows",
+              "type": "int64",
+              "value": 214
+            }
+          ],
+          "logs": [],
+          "processID": "p2"
+        },
+        {
+          "traceID": "9f81c2b7a45e6d30",
+          "spanID": "b0505050505",
+          "operationName": "SELECT orders_by_month",
+          "references": [
+            {
+              "refType": "CHILD_OF",
+              "traceID": "9f81c2b7a45e6d30",
+              "spanID": "b0303030303"
+            }
+          ],
+          "startTime": 1700003600045000,
+          "duration": 1375000,
+          "tags": [
+            {
+              "key": "span.kind",
+              "type": "string",
+              "value": "client"
+            },
+            {
+              "key": "db.type",
+              "type": "string",
+              "value": "sql"
+            },
+            {
+              "key": "db.statement",
+              "type": "string",
+              "value": "SELECT user_id, SUM(total_cents) FROM orders WHERE created_at >= $1 AND created_at < $2 GROUP BY user_id"
+            },
+            {
+              "key": "db.rows",
+              "type": "int64",
+              "value": 214
+            },
+            {
+              "key": "db.plan.seq_scan",
+              "type": "bool",
+              "value": true
+            }
+          ],
+          "logs": [],
+          "processID": "p2"
+        },
+        {
+          "traceID": "9f81c2b7a45e6d30",
+          "spanID": "b0606060606",
+          "operationName": "SELECT customer_name",
+          "references": [
+            {
+              "refType": "CHILD_OF",
+              "traceID": "9f81c2b7a45e6d30",
+              "spanID": "b0303030303"
+            }
+          ],
+          "startTime": 1700003601425000,
+          "duration": 40000,
+          "tags": [
+            {
+              "key": "span.kind",
+              "type": "string",
+              "value": "client"
+            },
+            {
+              "key": "db.type",
+              "type": "string",
+              "value": "sql"
+            },
+            {
+              "key": "db.statement",
+              "type": "string",
+              "value": "SELECT name FROM customers WHERE id = $1"
+            },
+            {
+              "key": "db.rows",
+              "type": "int64",
+              "value": 1
+            }
+          ],
+          "logs": [],
+          "processID": "p2"
+        },
+        {
+          "traceID": "9f81c2b7a45e6d30",
+          "spanID": "b0707070707",
+          "operationName": "SELECT customer_name",
+          "references": [
+            {
+              "refType": "CHILD_OF",
+              "traceID": "9f81c2b7a45e6d30",
+              "spanID": "b0303030303"
+            }
+          ],
+          "startTime": 1700003601469000,
+          "duration": 40000,
+          "tags": [
+            {
+              "key": "span.kind",
+              "type": "string",
+              "value": "client"
+            },
+            {
+              "key": "db.type",
+              "type": "string",
+              "value": "sql"
+            },
+            {
+              "key": "db.statement",
+              "type": "string",
+              "value": "SELECT name FROM customers WHERE id = $1"
+            },
+            {
+              "key": "db.rows",
+              "type": "int64",
+              "value": 1
+            }
+          ],
+          "logs": [],
+          "processID": "p2"
+        },
+        {
+          "traceID": "9f81c2b7a45e6d30",
+          "spanID": "b0808080808",
+          "operationName": "SELECT customer_name",
+          "references": [
+            {
+              "refType": "CHILD_OF",
+              "traceID": "9f81c2b7a45e6d30",
+              "spanID": "b0303030303"
+            }
+          ],
+          "startTime": 1700003601513000,
+          "duration": 40000,
+          "tags": [
+            {
+              "key": "span.kind",
+              "type": "string",
+              "value": "client"
+            },
+            {
+              "key": "db.type",
+              "type": "string",
+              "value": "sql"
+            },
+            {
+              "key": "db.statement",
+              "type": "string",
+              "value": "SELECT name FROM customers WHERE id = $1"
+            },
+            {
+              "key": "db.rows",
+              "type": "int64",
+              "value": 1
+            }
+          ],
+          "logs": [],
+          "processID": "p2"
+        },
+        {
+          "traceID": "9f81c2b7a45e6d30",
+          "spanID": "b0909090909",
+          "operationName": "SELECT customer_name",
+          "references": [
+            {
+              "refType": "CHILD_OF",
+              "traceID": "9f81c2b7a45e6d30",
+              "spanID": "b0303030303"
+            }
+          ],
+          "startTime": 1700003601557000,
+          "duration": 40000,
+          "tags": [
+            {
+              "key": "span.kind",
+              "type": "string",
+              "value": "client"
+            },
+            {
+              "key": "db.type",
+              "type": "string",
+              "value": "sql"
+            },
+            {
+              "key": "db.statement",
+              "type": "string",
+              "value": "SELECT name FROM customers WHERE id = $1"
+            },
+            {
+              "key": "db.rows",
+              "type": "int64",
+              "value": 1
+            }
+          ],
+          "logs": [],
+          "processID": "p2"
+        },
+        {
+          "traceID": "9f81c2b7a45e6d30",
+          "spanID": "b0a0a0a0a0a",
+          "operationName": "SELECT customer_name",
+          "references": [
+            {
+              "refType": "CHILD_OF",
+              "traceID": "9f81c2b7a45e6d30",
+              "spanID": "b0303030303"
+            }
+          ],
+          "startTime": 1700003601601000,
+          "duration": 40000,
+          "tags": [
+            {
+              "key": "span.kind",
+              "type": "string",
+              "value": "client"
+            },
+            {
+              "key": "db.type",
+              "type": "string",
+              "value": "sql"
+            },
+            {
+              "key": "db.statement",
+              "type": "string",
+              "value": "SELECT name FROM customers WHERE id = $1"
+            },
+            {
+              "key": "db.rows",
+              "type": "int64",
+              "value": 1
+            }
+          ],
+          "logs": [],
+          "processID": "p2"
+        },
+        {
+          "traceID": "9f81c2b7a45e6d30",
+          "spanID": "b0b0b0b0b0b",
+          "operationName": "SELECT customer_name",
+          "references": [
+            {
+              "refType": "CHILD_OF",
+              "traceID": "9f81c2b7a45e6d30",
+              "spanID": "b0303030303"
+            }
+          ],
+          "startTime": 1700003601645000,
+          "duration": 40000,
+          "tags": [
+            {
+              "key": "span.kind",
+              "type": "string",
+              "value": "client"
+            },
+            {
+              "key": "db.type",
+              "type": "string",
+              "value": "sql"
+            },
+            {
+              "key": "db.statement",
+              "type": "string",
+              "value": "SELECT name FROM customers WHERE id = $1"
+            },
+            {
+              "key": "db.rows",
+              "type": "int64",
+              "value": 1
+            }
+          ],
+          "logs": [],
+          "processID": "p2"
+        },
+        {
+          "traceID": "9f81c2b7a45e6d30",
+          "spanID": "b0c0c0c0c0c",
+          "operationName": "SELECT customer_name",
+          "references": [
+            {
+              "refType": "CHILD_OF",
+              "traceID": "9f81c2b7a45e6d30",
+              "spanID": "b0303030303"
+            }
+          ],
+          "startTime": 1700003601689000,
+          "duration": 40000,
+          "tags": [
+            {
+              "key": "span.kind",
+              "type": "string",
+              "value": "client"
+            },
+            {
+              "key": "db.type",
+              "type": "string",
+              "value": "sql"
+            },
+            {
+              "key": "db.statement",
+              "type": "string",
+              "value": "SELECT name FROM customers WHERE id = $1"
+            },
+            {
+              "key": "db.rows",
+              "type": "int64",
+              "value": 1
+            }
+          ],
+          "logs": [],
+          "processID": "p2"
+        },
+        {
+          "traceID": "9f81c2b7a45e6d30",
+          "spanID": "b0d0d0d0d0d",
+          "operationName": "SELECT customer_name",
+          "references": [
+            {
+              "refType": "CHILD_OF",
+              "traceID": "9f81c2b7a45e6d30",
+              "spanID": "b0303030303"
+            }
+          ],
+          "startTime": 1700003601733000,
+          "duration": 40000,
+          "tags": [
+            {
+              "key": "span.kind",
+              "type": "string",
+              "value": "client"
+            },
+            {
+              "key": "db.type",
+              "type": "string",
+              "value": "sql"
+            },
+            {
+              "key": "db.statement",
+              "type": "string",
+              "value": "SELECT name FROM customers WHERE id = $1"
+            },
+            {
+              "key": "db.rows",
+              "type": "int64",
+              "value": 1
+            }
+          ],
+          "logs": [],
+          "processID": "p2"
+        },
+        {
+          "traceID": "9f81c2b7a45e6d30",
+          "spanID": "b0e0e0e0e0e",
+          "operationName": "render.pdf",
+          "references": [
+            {
+              "refType": "CHILD_OF",
+              "traceID": "9f81c2b7a45e6d30",
+              "spanID": "b0303030303"
+            }
+          ],
+          "startTime": 1700003601785000,
+          "duration": 43000,
+          "tags": [
+            {
+              "key": "span.kind",
+              "type": "string",
+              "value": "internal"
+            },
+            {
+              "key": "pdf.pages",
+              "type": "int64",
+              "value": 12
+            }
+          ],
+          "logs": [],
+          "processID": "p2"
+        }
+      ],
+      "processes": {
+        "p1": {
+          "serviceName": "api-gateway",
+          "tags": [
+            {
+              "key": "hostname",
+              "type": "string",
+              "value": "gw-03"
+            },
+            {
+              "key": "jaeger.version",
+              "type": "string",
+              "value": "Go-2.30.0"
+            }
+          ]
+        },
+        "p2": {
+          "serviceName": "reports",
+          "tags": [
+            {
+              "key": "hostname",
+              "type": "string",
+              "value": "reports-6b9f"
+            },
+            {
+              "key": "db.instance",
+              "type": "string",
+              "value": "analytics-ro"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

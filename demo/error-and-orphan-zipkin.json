@@ -1,0 +1,152 @@
+[
+  {
+    "traceId": "c7d1e4f8a90b3652",
+    "id": "1a1a1a1a1a1a1a1a",
+    "name": "post /orders",
+    "kind": "SERVER",
+    "timestamp": 1700007200000000,
+    "duration": 95000,
+    "localEndpoint": {
+      "serviceName": "edge-proxy",
+      "ipv4": "10.4.0.11"
+    },
+    "tags": {
+      "http.method": "POST",
+      "http.path": "/orders",
+      "http.status_code": "500"
+    }
+  },
+  {
+    "traceId": "c7d1e4f8a90b3652",
+    "id": "2b2b2b2b2b2b2b2b",
+    "parentId": "1a1a1a1a1a1a1a1a",
+    "name": "orders.create",
+    "kind": "CLIENT",
+    "timestamp": 1700007200005000,
+    "duration": 85000,
+    "localEndpoint": {
+      "serviceName": "edge-proxy",
+      "ipv4": "10.4.0.11"
+    },
+    "remoteEndpoint": {
+      "serviceName": "orders",
+      "ipv4": "10.4.2.20"
+    },
+    "tags": {
+      "http.method": "POST"
+    }
+  },
+  {
+    "traceId": "c7d1e4f8a90b3652",
+    "id": "2b2b2b2b2b2b2b2b",
+    "parentId": "1a1a1a1a1a1a1a1a",
+    "name": "orders.create",
+    "kind": "SERVER",
+    "shared": true,
+    "timestamp": 1700007200007000,
+    "duration": 81000,
+    "localEndpoint": {
+      "serviceName": "orders",
+      "ipv4": "10.4.2.20"
+    },
+    "tags": {
+      "http.route": "/orders",
+      "error": "inventory reservation failed"
+    }
+  },
+  {
+    "traceId": "c7d1e4f8a90b3652",
+    "id": "3c3c3c3c3c3c3c3c",
+    "parentId": "2b2b2b2b2b2b2b2b",
+    "name": "inventory.reserve",
+    "kind": "CLIENT",
+    "timestamp": 1700007200012000,
+    "duration": 62000,
+    "localEndpoint": {
+      "serviceName": "orders"
+    },
+    "remoteEndpoint": {
+      "serviceName": "inventory"
+    },
+    "tags": {
+      "rpc.method": "Reserve"
+    }
+  },
+  {
+    "traceId": "c7d1e4f8a90b3652",
+    "id": "3c3c3c3c3c3c3c3c",
+    "parentId": "2b2b2b2b2b2b2b2b",
+    "name": "inventory.reserve",
+    "kind": "SERVER",
+    "shared": true,
+    "timestamp": 1700007200014000,
+    "duration": 58000,
+    "localEndpoint": {
+      "serviceName": "inventory",
+      "ipv4": "10.4.3.31"
+    },
+    "tags": {
+      "error": "insufficient stock for sku-1188",
+      "sku.id": "sku-1188"
+    },
+    "annotations": [
+      {
+        "timestamp": 1700007200070000,
+        "value": "stock.check.failed"
+      }
+    ]
+  },
+  {
+    "traceId": "c7d1e4f8a90b3652",
+    "id": "4d4d4d4d4d4d4d4d",
+    "parentId": "3c3c3c3c3c3c3c3c",
+    "name": "select stock_levels",
+    "kind": "CLIENT",
+    "timestamp": 1700007200018000,
+    "duration": 34000,
+    "localEndpoint": {
+      "serviceName": "inventory"
+    },
+    "remoteEndpoint": {
+      "serviceName": "mysql"
+    },
+    "tags": {
+      "sql.query": "SELECT available FROM stock_levels WHERE sku = ?"
+    }
+  },
+  {
+    "traceId": "c7d1e4f8a90b3652",
+    "id": "5e5e5e5e5e5e5e5e",
+    "parentId": "9f9f9f9f9f9f9f9f",
+    "name": "order.failed consume",
+    "kind": "CONSUMER",
+    "timestamp": 1700007200130000,
+    "duration": 140000,
+    "localEndpoint": {
+      "serviceName": "notifier",
+      "ipv4": "10.4.7.9"
+    },
+    "tags": {
+      "messaging.system": "kafka",
+      "messaging.destination": "order.failed"
+    }
+  },
+  {
+    "traceId": "c7d1e4f8a90b3652",
+    "id": "6f6f6f6f6f6f6f6f",
+    "parentId": "5e5e5e5e5e5e5e5e",
+    "name": "smtp send",
+    "kind": "CLIENT",
+    "timestamp": 1700007200140000,
+    "duration": 125000,
+    "localEndpoint": {
+      "serviceName": "notifier"
+    },
+    "remoteEndpoint": {
+      "serviceName": "smtp-relay"
+    },
+    "tags": {
+      "email.template": "order-failed"
+    }
+  }
+]

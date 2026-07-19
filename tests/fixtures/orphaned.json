@@ -1,0 +1,98 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "worker"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "manual"
+          },
+          "spans": [
+            {
+              "traceId": "dd22ee33ff4455aa66bb77cc8899aabb",
+              "spanId": "bbbbbbbbbbbbbbb1",
+              "parentSpanId": "",
+              "name": "consume order.created",
+              "kind": 1,
+              "startTimeUnixNano": "1700000200000000000",
+              "endTimeUnixNano": "1700000200060000000",
+              "attributes": [],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "dd22ee33ff4455aa66bb77cc8899aabb",
+              "spanId": "bbbbbbbbbbbbbbb2",
+              "parentSpanId": "bbbbbbbbbbbbbbb1",
+              "name": "persist",
+              "kind": 1,
+              "startTimeUnixNano": "1700000200005000000",
+              "endTimeUnixNano": "1700000200050000000",
+              "attributes": [],
+              "status": {
+                "code": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "notifier"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "manual"
+          },
+          "spans": [
+            {
+              "traceId": "dd22ee33ff4455aa66bb77cc8899aabb",
+              "spanId": "bbbbbbbbbbbbbbb3",
+              "parentSpanId": "ffffffffffffffff",
+              "name": "send-receipt-email",
+              "kind": 1,
+              "startTimeUnixNano": "1700000200070000000",
+              "endTimeUnixNano": "1700000200140000000",
+              "attributes": [],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "dd22ee33ff4455aa66bb77cc8899aabb",
+              "spanId": "bbbbbbbbbbbbbbb4",
+              "parentSpanId": "bbbbbbbbbbbbbbb3",
+              "name": "smtp send",
+              "kind": 1,
+              "startTimeUnixNano": "1700000200080000000",
+              "endTimeUnixNano": "1700000200135000000",
+              "attributes": [],
+              "status": {
+                "code": 0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

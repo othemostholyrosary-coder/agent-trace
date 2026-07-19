@@ -1,0 +1,130 @@
+{
+  "data": [
+    {
+      "traceID": "3fa8b2c1d0e94756",
+      "spans": [
+        {
+          "traceID": "3fa8b2c1d0e94756",
+          "spanID": "a1b2c3d4e5f60718",
+          "operationName": "GET /api/search",
+          "references": [],
+          "startTime": 1700000000000000,
+          "duration": 240000,
+          "tags": [
+            { "key": "span.kind", "type": "string", "value": "server" },
+            { "key": "http.method", "type": "string", "value": "GET" },
+            { "key": "http.status_code", "type": "int64", "value": 200 },
+            { "key": "sampler.type", "type": "string", "value": "const" }
+          ],
+          "logs": [
+            {
+              "timestamp": 1700000000002000,
+              "fields": [
+                { "key": "event", "type": "string", "value": "request.received" },
+                { "key": "query.length", "type": "int64", "value": 14 }
+              ]
+            }
+          ],
+          "processID": "p1",
+          "warnings": null
+        },
+        {
+          "traceID": "3fa8b2c1d0e94756",
+          "spanID": "b2c3d4e5f6071829",
+          "operationName": "search-index.Query",
+          "references": [
+            {
+              "refType": "CHILD_OF",
+              "traceID": "3fa8b2c1d0e94756",
+              "spanID": "a1b2c3d4e5f60718"
+            }
+          ],
+          "startTime": 1700000000010000,
+          "duration": 200000,
+          "tags": [
+            { "key": "span.kind", "type": "string", "value": "client" },
+            { "key": "rpc.system", "type": "string", "value": "grpc" }
+          ],
+          "logs": [],
+          "processID": "p1",
+          "warnings": null
+        },
+        {
+          "traceID": "3fa8b2c1d0e94756",
+          "spanID": "c3d4e5f607182930",
+          "operationName": "SearchIndex/Query",
+          "references": [
+            {
+              "refType": "CHILD_OF",
+              "traceID": "3fa8b2c1d0e94756",
+              "spanID": "b2c3d4e5f6071829"
+            },
+            {
+              "refType": "FOLLOWS_FROM",
+              "traceID": "3fa8b2c1d0e94756",
+              "spanID": "a1b2c3d4e5f60718"
+            }
+          ],
+          "startTime": 1700000000012000,
+          "duration": 195000,
+          "tags": [
+            { "key": "span.kind", "type": "string", "value": "server" },
+            { "key": "index.shards", "type": "int64", "value": 8 },
+            { "key": "index.warm", "type": "bool", "value": false }
+          ],
+          "logs": [],
+          "processID": "p2",
+          "warnings": null
+        },
+        {
+          "traceID": "3fa8b2c1d0e94756",
+          "spanID": "d4e5f60718293041",
+          "operationName": "shard.scan",
+          "references": [
+            {
+              "refType": "CHILD_OF",
+              "traceID": "3fa8b2c1d0e94756",
+              "spanID": "c3d4e5f607182930"
+            }
+          ],
+          "startTime": 1700000000020000,
+          "duration": 180000,
+          "tags": [
+            { "key": "error", "type": "bool", "value": true },
+            { "key": "otel.status_description", "type": "string", "value": "shard 5 timed out" },
+            { "key": "shard.id", "type": "int64", "value": 5 }
+          ],
+          "logs": [
+            {
+              "timestamp": 1700000000199000,
+              "fields": [
+                { "key": "event", "type": "string", "value": "exception" },
+                { "key": "exception.type", "type": "string", "value": "DeadlineExceeded" }
+              ]
+            }
+          ],
+          "processID": "p2",
+          "warnings": null
+        }
+      ],
+      "processes": {
+        "p1": {
+          "serviceName": "api-gateway",
+          "tags": [
+            { "key": "hostname", "type": "string", "value": "gw-01" },
+            { "key": "jaeger.version", "type": "string", "value": "Go-2.30.0" }
+          ]
+        },
+        "p2": {
+          "serviceName": "search-index",
+          "tags": [{ "key": "hostname", "type": "string", "value": "idx-04" }]
+        }
+      },
+      "warnings": null
+    }
+  ],
+  "total": 0,
+  "limit": 0,
+  "offset": 0,
+  "errors": null
+}

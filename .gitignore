@@ -1,0 +1,15 @@
+# Node
+node_modules/
+npm-debug.log*
+.npm/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
+
+# Local scratch: exported images, traces you dropped in to look at
+*.local.*
+/exports/
+/scratch/

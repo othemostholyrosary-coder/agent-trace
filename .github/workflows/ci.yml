@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['20', '22', '24']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      # No dependencies to install: the tests use node:test and the app has no
+      # build step. This job is the whole gate.
+      - name: Run tests
+        run: node --test
+
+      - name: Check demo/embedded.js is up to date
+        run: |
+          node tools/build-demos.mjs
+          git diff --exit-code -- demo/embedded.js

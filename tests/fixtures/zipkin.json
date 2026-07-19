@@ -1,0 +1,56 @@
+[
+  {
+    "traceId": "aa0f1e2d3c4b5a69",
+    "id": "1111111111111111",
+    "name": "get /basket",
+    "kind": "SERVER",
+    "timestamp": 1700000000000000,
+    "duration": 90000,
+    "localEndpoint": { "serviceName": "edge", "ipv4": "10.1.0.7" },
+    "tags": {
+      "http.method": "GET",
+      "http.path": "/basket",
+      "http.status_code": "200"
+    },
+    "annotations": [{ "timestamp": 1700000000001000, "value": "ws" }]
+  },
+  {
+    "traceId": "aa0f1e2d3c4b5a69",
+    "id": "2222222222222222",
+    "parentId": "1111111111111111",
+    "name": "basket.get",
+    "kind": "CLIENT",
+    "timestamp": 1700000000005000,
+    "duration": 80000,
+    "localEndpoint": { "serviceName": "edge", "ipv4": "10.1.0.7" },
+    "remoteEndpoint": { "serviceName": "basket", "ipv4": "10.1.2.9" },
+    "tags": { "http.method": "GET" }
+  },
+  {
+    "traceId": "aa0f1e2d3c4b5a69",
+    "id": "2222222222222222",
+    "parentId": "1111111111111111",
+    "name": "basket.get",
+    "kind": "SERVER",
+    "timestamp": 1700000000007000,
+    "duration": 74000,
+    "shared": true,
+    "localEndpoint": { "serviceName": "basket", "ipv4": "10.1.2.9" },
+    "tags": { "http.route": "/basket" }
+  },
+  {
+    "traceId": "aa0f1e2d3c4b5a69",
+    "id": "3333333333333333",
+    "parentId": "2222222222222222",
+    "name": "select items",
+    "kind": "CLIENT",
+    "timestamp": 1700000000012000,
+    "duration": 60000,
+    "localEndpoint": { "serviceName": "basket" },
+    "remoteEndpoint": { "serviceName": "mysql" },
+    "tags": {
+      "sql.query": "SELECT * FROM items WHERE basket_id = ?",
+      "error": "connection reset by peer"
+    }
+  }
+]

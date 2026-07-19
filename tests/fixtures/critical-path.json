@@ -1,0 +1,166 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "gateway"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "manual"
+          },
+          "spans": [
+            {
+              "traceId": "cc11dd22ee33ff4455aa66bb77cc8899",
+              "spanId": "aaaaaaaaaaaaaaa1",
+              "parentSpanId": "",
+              "name": "handle-request",
+              "kind": 1,
+              "startTimeUnixNano": "1700000200000000000",
+              "endTimeUnixNano": "1700000200100000000",
+              "attributes": [],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "cc11dd22ee33ff4455aa66bb77cc8899",
+              "spanId": "aaaaaaaaaaaaaaa2",
+              "parentSpanId": "aaaaaaaaaaaaaaa1",
+              "name": "auth-check",
+              "kind": 1,
+              "startTimeUnixNano": "1700000200000000000",
+              "endTimeUnixNano": "1700000200030000000",
+              "attributes": [],
+              "status": {
+                "code": 0
+              }
+            },
+            {
+              "traceId": "cc11dd22ee33ff4455aa66bb77cc8899",
+              "spanId": "aaaaaaaaaaaaaaa6",
+              "parentSpanId": "aaaaaaaaaaaaaaa1",
+              "name": "emit-metric",
+              "kind": 1,
+              "startTimeUnixNano": "1700000200020000000",
+              "endTimeUnixNano": "1700000200025000000",
+              "attributes": [],
+              "status": {
+                "code": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "aggregator"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "manual"
+          },
+          "spans": [
+            {
+              "traceId": "cc11dd22ee33ff4455aa66bb77cc8899",
+              "spanId": "aaaaaaaaaaaaaaa3",
+              "parentSpanId": "aaaaaaaaaaaaaaa1",
+              "name": "fanout",
+              "kind": 1,
+              "startTimeUnixNano": "1700000200010000000",
+              "endTimeUnixNano": "1700000200090000000",
+              "attributes": [],
+              "status": {
+                "code": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "profile"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "manual"
+          },
+          "spans": [
+            {
+              "traceId": "cc11dd22ee33ff4455aa66bb77cc8899",
+              "spanId": "aaaaaaaaaaaaaaa4",
+              "parentSpanId": "aaaaaaaaaaaaaaa3",
+              "name": "fetch-profile",
+              "kind": 1,
+              "startTimeUnixNano": "1700000200015000000",
+              "endTimeUnixNano": "1700000200040000000",
+              "attributes": [],
+              "status": {
+                "code": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "resource": {
+        "attributes": [
+          {
+            "key": "service.name",
+            "value": {
+              "stringValue": "orders"
+            }
+          }
+        ]
+      },
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "manual"
+          },
+          "spans": [
+            {
+              "traceId": "cc11dd22ee33ff4455aa66bb77cc8899",
+              "spanId": "aaaaaaaaaaaaaaa5",
+              "parentSpanId": "aaaaaaaaaaaaaaa3",
+              "name": "fetch-orders",
+              "kind": 1,
+              "startTimeUnixNano": "1700000200045000000",
+              "endTimeUnixNano": "1700000200085000000",
+              "attributes": [],
+              "status": {
+                "code": 0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
