@@ -1,15 +1,16 @@
 {
-  "name": "trace-waterfall-viewer",
+  "name": "agent-trace",
   "version": "1.0.0",
-  "private": true,
-  "description": "Client-side viewer for OTLP, Jaeger and Zipkin trace exports: interactive waterfall, critical path analysis and self-time breakdown, entirely in the browser.",
+  "private": false,
+  "bin": { "agent-trace": "./cli/server.js" },
+  "description": "Privacy-first local live viewer for Claude Code and Codex agent traces.",
   "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test",
+    "test": "node --test src/adapters/agent-jsonl.test.ts tests/*.test.js",
     "serve": "python3 -m http.server 8000",
     "build:demos": "node tools/build-demos.mjs"
   },

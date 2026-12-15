@@ -22,6 +22,8 @@ import {
   copyText,
 } from './export.js';
 import { DEMOS } from '../demo/embedded.js';
+import { parseAgentJsonl } from './adapters/agent-jsonl.js';
+import { sanitizedSnapshot } from './snapshot.js';
 
 const MIN_VIEW_NS = 100; // never zoom in further than 100ns of span
 
@@ -39,6 +41,7 @@ const state = {
   matches: null,
   sourceName: '',
   format: '',
+  agentSource: false,
 };
 
 const dom = {};
@@ -65,6 +68,7 @@ function cacheDom() {
     demoList: byId('demo-list'),
     dropHint: byId('drop-hint'),
     formatBadge: byId('format-badge'),
+    agentTotals: byId('agent-totals'),
     summary: byId('summary'),
     warnings: byId('warnings'),
     search: byId('search'),
@@ -137,6 +141,8 @@ function wireEvents() {
   document.getElementById('btn-export-svg').addEventListener('click', exportSvg);
   document.getElementById('btn-export-png').addEventListener('click', exportPng);
   document.getElementById('btn-copy-json').addEventListener('click', copySummary);
+  document.getElementById('btn-export-html').addEventListener('click', exportSanitizedHtml);
+  connectLiveStream();
   document.getElementById('btn-help').addEventListener('click', () => showHelp());
 
   dom.search.addEventListener('input', () => {
@@ -222,6 +228,7 @@ export function loadText(text, sourceName) {
   try {
     const parsed = parseTraceText(text);
     const trace = buildTrace(parsed.spans);
+    state.agentSource = false;
     const cp = computeCriticalPath(trace);
     state.trace = trace;
     state.cp = cp;
@@ -242,6 +249,7 @@ export function loadText(text, sourceName) {
     refresh();
     renderSummary();
     renderWarnings();
+    updateAgentTotals();
     toast(`Loaded ${trace.spans.length} spans from ${state.sourceName} (${state.format})`);
   } catch (err) {
     const message = err instanceof ParseError ? err.message : `${err.name}: ${err.message}`;
@@ -249,6 +257,48 @@ export function loadText(text, sourceName) {
     showWelcome(true);
     dom.pasteArea.setAttribute('aria-invalid', 'true');
   }
+}
+
+function loadAgentText(text, sourceName = 'agent session') {
+  try {
+    const spans = parseAgentJsonl(text);
+    const trace = buildTrace(spans);
+    state.trace = trace; state.cp = computeCriticalPath(trace);
+    state.format = 'Agent JSONL'; state.sourceName = sourceName; state.agentSource = true;
+    state.collapsed = new Set(); state.selectedUid = null; state.cursor = 0;
+    state.filters = { query: '', services: new Set(), errorsOnly: false, criticalOnly: false };
+    recolor(); resetView(); buildServiceFilter(); showWelcome(false); dom.app.hidden = false;
+    refresh(); renderSummary(); renderWarnings(); updateAgentTotals();
+  } catch (err) { toast(`Agent trace parse failed: ${err.message}`, true); }
+}
+
+function connectLiveStream() {
+  if (typeof EventSource === 'undefined' || !/^https?:$/.test(location.protocol)) return;
+  const stream = new EventSource('/events');
+  let accumulated = '';
+  stream.onmessage = (event) => {
+    try {
+      const payload = JSON.parse(event.data);
+      if (typeof payload.snapshot === 'string') {
+        accumulated = payload.snapshot;
+        if (accumulated.trim()) loadAgentText(accumulated, payload.demo ? 'built-in demo' : (payload.file || 'live session').split(/[\\/]/).pop());
+      } else if (payload.line) {
+        accumulated += payload.line + '\n';
+        loadAgentText(accumulated, 'live agent session');
+      }
+    } catch (err) { toast(`Live stream error: ${err.message}`, true); }
+  };
+  stream.onerror = () => { /* EventSource reconnects automatically. */ };
+}
+
+function updateAgentTotals() {
+  if (!dom.agentTotals || !state.trace) return;
+  let cost=0, input=0, output=0;
+  for (const span of state.trace.spans) {
+    const a=span.attributes||{}; cost += Number(a.cost_usd||0);
+    input += Number(a.input_tokens||0); output += Number(a.output_tokens||0);
+  }
+  dom.agentTotals.textContent = `$${cost.toFixed(4)} · ${(input+output).toLocaleString()} tokens (in ${input.toLocaleString()} / out ${output.toLocaleString()})`;
 }
 
 function recolor() {
@@ -865,6 +915,12 @@ function svgOfCurrentView() {
 
 function baseName() {
   return String(state.sourceName || 'trace').replace(/\.[a-z]+$/i, '') || 'trace';
+}
+
+function exportSanitizedHtml() {
+  if (!state.trace) { toast('Load a trace before exporting', true); return; }
+  download(`${baseName()}-sanitized.html`, new Blob([sanitizedSnapshot(state.trace)], { type: 'text/html' }));
+  toast('Sanitized offline HTML snapshot downloaded');
 }
 
 function exportSvg() {
