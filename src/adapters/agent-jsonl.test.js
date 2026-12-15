@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildTrace } from '../model.js';
 import { computeCriticalPath } from '../criticalPath.js';
-import { parseAgentJsonl, calculateCost, sanitizeValue } from './agent-jsonl.ts';
+import { parseAgentJsonl, calculateCost, sanitizeValue } from './agent-jsonl.js';
 
 const record = (value) => JSON.stringify(value);
 const lines = (...values) => values.map(record).join('\n');

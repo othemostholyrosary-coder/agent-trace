@@ -87,15 +87,30 @@ export function createWaterfall(root, handlers = {}) {
 function buildRow() {
   const el = document.createElement('div');
   el.className = 'row';
-  el.innerHTML =
-    '<div class="row-label">' +
-    '<span class="twisty" aria-hidden="true"></span>' +
-    '<span class="svc-dot"></span>' +
-    '<span class="row-name"></span>' +
-    '<span class="row-service"></span>' +
-    '</div>' +
-    '<div class="row-track"><div class="bar"><i class="bar-self"></i></div>' +
-    '<span class="bar-label"></span></div>';
+  const label = document.createElement('div');
+  label.className = 'row-label';
+  const twisty = document.createElement('span');
+  twisty.className = 'twisty';
+  twisty.setAttribute('aria-hidden', 'true');
+  const dot = document.createElement('span');
+  dot.className = 'svc-dot';
+  const name = document.createElement('span');
+  name.className = 'row-name';
+  const service = document.createElement('span');
+  service.className = 'row-service';
+  label.append(twisty, dot, name, service);
+
+  const track = document.createElement('div');
+  track.className = 'row-track';
+  const bar = document.createElement('div');
+  bar.className = 'bar';
+  const self = document.createElement('i');
+  self.className = 'bar-self';
+  bar.append(self);
+  const barLabel = document.createElement('span');
+  barLabel.className = 'bar-label';
+  track.append(bar, barLabel);
+  el.append(label, track);
   return el;
 }
 

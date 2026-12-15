@@ -7,11 +7,19 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 const root = path.resolve(path.dirname(fs.realpathSync(process.argv[1])), '..');
 const demo = process.argv.includes('--demo');
+const demoStart = Date.now() - 1800;
+const demoTime = (offsetMs) => new Date(demoStart + offsetMs).toISOString();
 const demoTrace = [
-  {type:'assistant',timestamp:new Date(Date.now()-2200).toISOString(),message:{id:'demo-turn',role:'assistant',usage:{input_tokens:1842,output_tokens:236},content:[{type:'tool_use',id:'call-read',name:'Read',input:{file_path:'/workspace/src/app.js'}} ,{type:'tool_use',id:'call-grep',name:'Grep',input:{pattern:'TODO',path:'/workspace/src'}}]}},
-  {type:'user',timestamp:new Date(Date.now()-1200).toISOString(),message:{content:[{type:'tool_result',tool_use_id:'call-read',content:'Read app.js: initialize client, attach trace listener.'},{type:'tool_result',tool_use_id:'call-grep',content:'Found TODO in src/app.js:42'}]}},
-  {type:'assistant',timestamp:new Date(Date.now()-700).toISOString(),message:{id:'demo-turn-2',role:'assistant',usage:{input_tokens:720,output_tokens:158},content:[{type:'tool_use',id:'call-edit',name:'Edit',input:{file_path:'/workspace/src/app.js',old_string:'TODO',new_string:'done'}} ,{type:'tool_use',id:'call-bash',name:'Bash',input:{command:'npm test'}}]}},
-  {type:'user',timestamp:new Date().toISOString(),message:{content:[{type:'tool_result',tool_use_id:'call-edit',content:'Applied diff: - TODO\n+ done'},{type:'tool_result',tool_use_id:'call-bash',content:'Tests passed: 18'}]}}
+  {type:'assistant',timestamp:demoTime(0),message:{id:'demo-turn',role:'assistant',usage:{input_tokens:1842,output_tokens:236},content:[
+    {type:'tool_use',id:'call-read',name:'Read',input:{file_path:'/workspace/src/app.js'}},
+    {type:'tool_use',id:'call-edit',name:'Edit',input:{file_path:'/workspace/src/app.js',old_string:'TODO',new_string:'done'}},
+    {type:'tool_use',id:'call-bash',name:'Bash',input:{command:'npm test'}},
+    {type:'tool_use',id:'call-grep',name:'Grep',input:{pattern:'TODO',path:'/workspace/src'}}
+  ]}},
+  {type:'user',timestamp:demoTime(250),message:{content:[{type:'tool_result',tool_use_id:'call-read',content:'Read app.js: initialize client, attach trace listener.'}]}},
+  {type:'user',timestamp:demoTime(350),message:{content:[{type:'tool_result',tool_use_id:'call-edit',content:'Applied diff: - TODO\n+ done'}]}},
+  {type:'user',timestamp:demoTime(600),message:{content:[{type:'tool_result',tool_use_id:'call-bash',content:'Tests passed: 18 (600 ms)'}]}},
+  {type:'user',timestamp:demoTime(800),message:{content:[{type:'tool_result',tool_use_id:'call-grep',content:'Found TODO in src/app.js:42 (800 ms)'}]}}
 ].map(x=>JSON.stringify(x)).join('\n')+'\n';
 
 function walk(dir, found, depth=0) {
@@ -54,7 +62,7 @@ function watchFile(file) {
   } catch {}
 }
 if(activeFile) watchFile(activeFile);
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.ts':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml'};
 const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://127.0.0.1');
   if(url.pathname==='/events') {

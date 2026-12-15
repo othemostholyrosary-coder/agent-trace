@@ -519,10 +519,11 @@ This fork adds a local Node CLI and a JSONL adapter while preserving the upstrea
 npx . --demo       # serve the built-in realistic demo
 npx .              # select the newest local Claude Code or Codex .jsonl session
 npm test
+npm run benchmark # measure 10k-span model construction on this machine
 ```
 
-The CLI searches `~/.claude/projects/` and `~/.codex/` recursively, then serves on an available `127.0.0.1` port. Open the URL printed by the CLI in a browser. Stop with Ctrl-C. This checkout's `package.json` provides `bin: { "agent-trace": "./cli/server.js" }`.
+The CLI searches `~/.claude/projects/` and `~/.codex/` recursively, then serves on an available `127.0.0.1` port. Open the URL printed by the CLI in a browser. Stop with Ctrl-C. The executable is `cli/dev-server.js`; `package.json` exposes it as the `agent-trace` command. The browser imports `src/adapters/agent-jsonl.js` directly as a native JavaScript module: no TypeScript loader, transpiler, build step, or runtime dependency is needed.
 
-Assistant turns are parent spans; tool calls (including Read, Edit, Bash, Grep and Subagent) appear as concurrent child spans. Tool inputs, outputs and diffs are exposed in the detail panel. Cost is an estimate based on the default **$3/M input** and **$15/M output** rates and reported token counts, not provider billing; edit `DEFAULT_RATES` in `src/adapters/agent-jsonl.ts` for other pricing.
+Assistant turns are parent spans; tool calls (including Read, Edit, Bash, Grep and Subagent) appear as concurrent child spans. Tool spans use call and result timestamps from the JSONL session; unmatched calls are marked pending rather than assigned a guessed duration. Tool inputs, outputs and diffs are exposed in the detail panel. Cost is an estimate based on the default **$3/M input** and **$15/M output** rates and reported token counts, not provider billing; edit `DEFAULT_RATES` in `src/adapters/agent-jsonl.js` for other pricing.
 
 **Export HTML** downloads an offline interactive snapshot. It redacts sensitive attribute keys, common credential formats and home-directory paths before embedding sanitized span details. Raw source JSONL is excluded. Redaction is heuristic; review snapshots before sharing because unusual secrets may not be detected.

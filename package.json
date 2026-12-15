@@ -2,17 +2,18 @@
   "name": "agent-trace",
   "version": "1.0.0",
   "private": false,
-  "bin": { "agent-trace": "./cli/server.js" },
+  "bin": { "agent-trace": "./cli/dev-server.js" },
   "description": "Privacy-first local live viewer for Claude Code and Codex agent traces.",
   "license": "MIT",
   "type": "module",
   "engines": {
-    "node": ">=22.18.0"
+    "node": ">=20"
   },
   "scripts": {
-    "test": "node --test src/adapters/agent-jsonl.test.ts tests/*.test.js",
+    "test": "node --test src/adapters/agent-jsonl.test.js tests/*.test.js",
     "serve": "python3 -m http.server 8000",
-    "build:demos": "node tools/build-demos.mjs"
+    "build:demos": "node tools/build-demos.mjs",
+    "benchmark": "node tools/benchmark-trace.mjs"
   },
   "dependencies": {},
   "devDependencies": {}

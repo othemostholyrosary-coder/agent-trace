@@ -22,7 +22,7 @@ import {
   copyText,
 } from './export.js';
 import { DEMOS } from '../demo/embedded.js';
-import { parseAgentJsonl } from './adapters/agent-jsonl.ts';
+import { parseAgentJsonl } from './adapters/agent-jsonl.js';
 import { sanitizedSnapshot } from './snapshot.js';
 
 const MIN_VIEW_NS = 100; // never zoom in further than 100ns of span
