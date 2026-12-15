@@ -1,19 +1,40 @@
-// Claude Code / Codex JSONL adapter. Converts agent events to the viewer's
-// normalized span format. Pricing defaults are explicit estimates; overrideable.
+// Claude Code / Codex JSONL adapter. Converts session events to the viewer's
+// normalized span format. Durations come from event timestamps, never payload size.
 export const DEFAULT_RATES = { input: 3 / 1_000_000, output: 15 / 1_000_000 };
 
 const asArray = (x) => Array.isArray(x) ? x : [];
 const obj = (x) => x && typeof x === 'object' ? x : {};
-const isoNs = (iso) => {
-  const ms = Date.parse(iso || '');
-  return Number.isFinite(ms) ? BigInt(ms) * 1_000_000n : null;
-};
 const stableId = (s) => Array.from(String(s)).reduce((h, c) => ((h * 33) ^ c.charCodeAt(0)) >>> 0, 5381).toString(16).padStart(8, '0');
 const text = (x) => typeof x === 'string' ? x : JSON.stringify(x ?? '');
+const NS_PER_MS = 1_000_000n;
 
-export function calculateCost(inputTokens = 0, outputTokens = 0, rates = DEFAULT_RATES) {
-  return (Number(inputTokens || 0) * rates.input) + (Number(outputTokens || 0) * rates.output);
+function timestampNs(value) {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    if (Math.abs(value) >= 1e15) return BigInt(Math.trunc(value));
+    return BigInt(Math.round(value * (Math.abs(value) < 1e12 ? 1e9 : 1e6)));
+  }
+  if (typeof value !== 'string' || !value) return null;
+  if (/^-?\d+$/.test(value)) {
+    try {
+      const n = BigInt(value);
+      if (n > 10n ** 17n || n < -(10n ** 17n)) return n;
+      if (n > 10n ** 12n || n < -(10n ** 12n)) return n * NS_PER_MS;
+      return n * 1_000_000_000n;
+    } catch { return null; }
+  }
+  const millis = Date.parse(value);
+  if (!Number.isFinite(millis)) return null;
+  const fraction = value.match(/\.(\d+)(?=Z|[+-]\d\d(?::?\d\d)?$)/i)?.[1];
+  if (!fraction) return BigInt(millis) * NS_PER_MS;
+  // Date.parse keeps only milliseconds. Replace the fraction with .000, then
+  // add the original fraction at ns precision (Codex may emit 6+ digits).
+  const base = Date.parse(value.replace(/\.\d+(?=Z|[+-]\d\d(?::?\d\d)?$)/i, '.000'));
+  if (!Number.isFinite(base)) return BigInt(millis) * NS_PER_MS;
+  const nsFraction = BigInt((fraction + '000000000').slice(0, 9));
+  return BigInt(base) * NS_PER_MS + nsFraction;
 }
+function eventPayload(event) { return obj(event.payload || event.item); }
+function eventTimestamp(event) { return timestampNs(event.timestamp ?? event.time ?? event.created_at); }
 
 function redactText(value) {
   return String(value)
@@ -31,93 +52,219 @@ export function sanitizeValue(value, key = '') {
   return value;
 }
 
-/** Parse newline-delimited Claude Code or Codex session events. */
-export function parseAgentJsonl(input, { rates = DEFAULT_RATES, traceId = 'agent-trace' } = {}) {
-  const lines = String(input).split(/\r?\n/).filter(Boolean);
-  const events = [];
-  for (const line of lines) { try { events.push(JSON.parse(line)); } catch { /* tolerate an incomplete live tail line */ } }
-  const raw = [];
-  const calls = new Map();
-  const results = new Map();
-  const usageByTurn = new Map();
-  let currentTurn = 'turn-1';
-  let turnIndex = 0;
-  let previousTime = Date.now() - Math.max(1, events.length) * 10;
-  const eventTime = (e) => isoNs(e.timestamp || e.time || e.created_at);
-  const timestamp = (e) => { const t = eventTime(e); if (t !== null) previousTime = Number(t / 1_000_000n); else previousTime += 5; return BigInt(previousTime) * 1_000_000n; };
-  for (const e of events) {
-    const type = e.type || e.kind || e.event;
-    const msg = obj(e.message);
-    if (type === 'assistant' || type === 'response_item' && (e.item?.type === 'message' || e.item?.type === 'function_call' || e.message)) {
-      if (type === 'assistant' && (e.subtype === 'api_error' || msg.role === 'assistant')) { currentTurn = `turn-${++turnIndex}`; }
-      const content = type === 'assistant' ? asArray(msg.content) : asArray(e.item?.content || msg.content);
-      const turnId = String(msg.id || e.turn_id || e.response_id || currentTurn);
-      const start = timestamp(e);
-      const usage = obj(msg.usage || e.usage || e.info?.total_token_usage);
-      if (Object.keys(usage).length) usageByTurn.set(turnId, usage);
-      const callsHere = [];
-      for (const c of content) if (c?.type === 'tool_use' || c?.type === 'function_call') callsHere.push({id:c.id||c.call_id||`call-${calls.size}`,name:c.name||c.tool_name||'Tool',input:c.input??c.arguments??{},time:start});
-      if (type === 'response_item' && e.item?.type === 'function_call') {
-        let input=e.item.arguments||{}; if(typeof input==='string'){try{input=JSON.parse(input);}catch{}}
-        callsHere.push({id:e.item.call_id||e.item.id||`call-${calls.size}`,name:e.item.name||'Tool',input,time:start});
-      }
-      const end = start + 1_000_000n;
-      raw.push(makeSpan(traceId, turnId, '', 'Assistant turn', start, end, { 'agent.kind':'assistant', input_tokens:Number(usage.input_tokens||usage.input||0), output_tokens:Number(usage.output_tokens||usage.output||0), cost_usd:calculateCost(usage.input_tokens||usage.input,usage.output_tokens||usage.output,rates), ...usage }, e));
-      for (const c of callsHere) { c.parent=turnId; c.turn=turnId; calls.set(c.id,c); }
-    } else if (type === 'user' || type === 'response_item' && e.item?.type === 'function_call_output') {
-      const content = type === 'user' ? asArray(msg.content) : [e.item];
-      const t = timestamp(e);
-      for (const c of content) {
-        if (c?.type === 'tool_result' || c?.type === 'function_call_output') results.set(c.tool_use_id||c.call_id,c);
-      }
-      // User entries may carry final turn usage totals.
-      const usage = obj(e.usage || e.info?.total_token_usage);
-      if (Object.keys(usage).length) usageByTurn.set(currentTurn, usage);
-      void t;
-    } else if (type === 'event_msg' && e.payload?.type === 'token_count') {
-      const info=obj(e.payload.info);
-      if (Object.keys(info).length) usageByTurn.set(String(e.turn_id||currentTurn), info.total_token_usage||info);
-    } else if (type === 'function_call_output' || type === 'tool_result') {
-      results.set(e.call_id||e.tool_use_id,e);
-    }
-  }
-  // A second pass groups tool calls into the assistant turn and gives concurrent
-  // calls a shared start window instead of serializing their observed output order.
-  const turnSpans = raw.filter(s => s.name === 'Assistant turn');
-  let toolIndex = 0;
-  for (const [id, call] of calls) {
-    const parent = turnSpans.find(s => s.spanId === call.turn) || turnSpans[0];
-    if (!parent) continue;
-    const result = results.get(id);
-    const start = call.time;
-    const durationMs = Math.max(3, Math.min(350, text(result?.content ?? result?.output ?? '').length / 28));
-    const end = start + BigInt(Math.round(durationMs * 1e6));
-    const attrs = {
-      'agent.kind':'tool', 'tool.name':call.name,
-      'tool.input':sanitizeValue(call.input,'input'),
-      'tool.output':sanitizeValue(result?.content ?? result?.output ?? '', 'output'),
-      'input_tokens':0, 'output_tokens':0, 'cost_usd':0,
-    };
-    raw.push(makeSpan(traceId, `tool-${stableId(id)}-${toolIndex++}`, parent.spanId, call.name, start, end, attrs, { call, result }));
-  }
-  // Add usage to assistant spans, including Codex aggregate token fields.
-  for (const s of turnSpans) {
-    const usage = usageByTurn.get(s.spanId);
-    if (usage) {
-      const input = Number(usage.input_tokens ?? usage.input ?? usage.total_token_usage?.input_tokens ?? 0);
-      const output = Number(usage.output_tokens ?? usage.output ?? usage.total_token_usage?.output_tokens ?? 0);
-      Object.assign(s.attributes,{input_tokens:input,output_tokens:output,cost_usd:calculateCost(input,output,rates)});
-    }
-  }
-  // If a JSONL stream consists only of tool messages, still render a useful root.
-  if (!raw.length) {
-    const now = BigInt(Date.now()) * 1_000_000n;
-    raw.push(makeSpan(traceId, 'empty-session', '', 'Agent session', now, now+1_000_000n, {'agent.kind':'session'}, {}));
-  }
-  return raw;
+export function calculateCost(inputTokens = 0, outputTokens = 0, rates = DEFAULT_RATES) {
+  return (Number(inputTokens || 0) * rates.input) + (Number(outputTokens || 0) * rates.output);
 }
-function makeSpan(tid,id,parent,name,start,end,attributes,source) {
-  return { traceId:tid, spanId:String(id), parentSpanId:String(parent||''), name, service:'agent', kind:parent?'client':'internal', startAbs:start, endAbs:end, statusCode:'unset', statusMessage:'', attributes:sanitizeValue(attributes), resourceAttributes:{'agent.runtime':'local'}, events:[], links:[], raw:source };
+function getUsage(value) {
+  const u = obj(value);
+  const nested = obj(u.total_token_usage || u.usage);
+  const source = Object.keys(nested).length ? nested : u;
+  const input = Number(source.input_tokens ?? source.input ?? source.prompt_tokens ?? 0);
+  const output = Number(source.output_tokens ?? source.output ?? source.completion_tokens ?? 0);
+  return { input: Number.isFinite(input) ? input : 0, output: Number.isFinite(output) ? output : 0, raw: source };
+}
+function toolName(name) {
+  const n = String(name || 'Tool');
+  if (/^(?:exec_command|shell|shell_command|bash)$/i.test(n)) return 'Bash';
+  if (/^(?:read_file|readfile)$/i.test(n)) return 'Read';
+  if (/^(?:edit_file|apply_patch|write_file)$/i.test(n)) return 'Edit';
+  if (/^(?:grep|search|ripgrep)$/i.test(n)) return 'Grep';
+  if (/^(?:spawn_agent|subagent|delegate_task)$/i.test(n)) return 'Subagent';
+  return n;
+}
+function resultContent(result) {
+  if (!result) return '';
+  return result.content ?? result.output ?? result.result ?? '';
+}
+function makeSpan(tid, id, parent, name, start, end, attributes, source, status = 'unset', statusMessage = '') {
+  return {
+    traceId: tid, spanId: String(id), parentSpanId: String(parent || ''), name,
+    service: 'agent', kind: parent ? 'client' : 'internal', startAbs: start, endAbs: end,
+    statusCode: status, statusMessage, attributes: sanitizeValue(attributes),
+    resourceAttributes: { 'agent.runtime': 'local' }, events: [], links: [], raw: source,
+  };
 }
 
-export function parseAgentJsonlText(input, opts) { return parseAgentJsonl(input, opts); }
+/** Parse Claude Code and Codex JSONL using each event's recorded timestamp. */
+export function parseAgentJsonl(input, { rates = DEFAULT_RATES, traceId = 'agent-trace' } = {}) {
+  const events = [];
+  for (const line of String(input).split(/\r?\n/).filter(Boolean)) {
+    try { events.push(JSON.parse(line)); } catch { /* tolerate an incomplete live-tail line */ }
+  }
+  const turns = new Map();
+  const calls = [];
+  const results = new Map();
+  const usageByTurn = new Map();
+  let currentCodexTurn = 'codex-turn-1';
+  let codexTurnIndex = 1;
+  let assistantIndex = 0;
+  let lastEventTime = 0n;
+  let codexPreviousTotal = { input: 0, output: 0 };
+
+  const noteUsage = (turnId, usageValue, cumulative = false) => {
+    const usage = getUsage(usageValue);
+    let input = usage.input;
+    let output = usage.output;
+    if (cumulative) {
+      input = Math.max(0, input - codexPreviousTotal.input);
+      output = Math.max(0, output - codexPreviousTotal.output);
+      codexPreviousTotal = { input: usage.input, output: usage.output };
+    }
+    const previous = usageByTurn.get(turnId) || { input: 0, output: 0, raw: {} };
+    usageByTurn.set(turnId, {
+      input: previous.input + input,
+      output: previous.output + output,
+      raw: { ...previous.raw, ...usage.raw },
+    });
+  };
+  const ensureTurn = (id, time, source) => {
+    const key = String(id || `assistant-turn-${++assistantIndex}`);
+    let turn = turns.get(key);
+    if (!turn) {
+      turn = { id: key, start: time, end: time, source };
+      turns.set(key, turn);
+    } else if (time < turn.start) turn.start = time;
+    if (time > turn.end) turn.end = time;
+    return turn;
+  };
+  const nextFallbackTime = (event) => {
+    const t = eventTimestamp(event);
+    if (t !== null) lastEventTime = t;
+    else lastEventTime += NS_PER_MS;
+    return lastEventTime;
+  };
+  const addCall = (turn, call, time, source) => {
+    const id = String(call.id || call.call_id || `call-${calls.length}`);
+    calls.push({
+      id, name: toolName(call.name || call.tool_name), input: call.input ?? call.arguments ?? {},
+      parent: turn.id, time, source,
+    });
+  };
+
+  for (const event of events) {
+    const type = event.type || event.kind || event.event;
+    const payload = eventPayload(event);
+    const message = obj(event.message);
+    const time = nextFallbackTime(event);
+    const explicitTurn = event.turn_id || payload.turn_id || event.response_id || payload.response_id;
+
+    if (type === 'turn_context' || type === 'turn_started' || type === 'turn_start') {
+      currentCodexTurn = String(explicitTurn || payload.id || `codex-turn-${++codexTurnIndex}`);
+      continue;
+    }
+
+    if (type === 'assistant' && (message.role === 'assistant' || Array.isArray(message.content) || message.type === 'message')) {
+      const id = String(message.id || event.uuid || `claude-turn-${++assistantIndex}`);
+      const turn = ensureTurn(id, time, event);
+      if (message.usage || event.usage) noteUsage(id, message.usage || event.usage);
+      for (const item of asArray(message.content)) {
+        if (item?.type === 'tool_use' || item?.type === 'function_call') {
+          addCall(turn, { id: item.id || item.call_id, name: item.name || item.tool_name, input: item.input ?? item.arguments }, time, item);
+        }
+      }
+      continue;
+    }
+
+    if (type === 'response_item') {
+      const item = payload;
+      if (item.type === 'message' && item.role === 'assistant') {
+        const id = String(explicitTurn || item.turn_id || currentCodexTurn);
+        const turn = ensureTurn(id, time, event);
+        if (item.usage || event.usage) noteUsage(id, item.usage || event.usage);
+        for (const part of asArray(item.content)) {
+          if (part?.type === 'tool_use' || part?.type === 'function_call') {
+            addCall(turn, { id: part.id || part.call_id, name: part.name || part.tool_name, input: part.input ?? part.arguments }, time, part);
+          }
+        }
+      } else if (item.type === 'function_call') {
+        const id = String(explicitTurn || currentCodexTurn);
+        const turn = ensureTurn(id, time, event);
+        let args = item.arguments ?? {};
+        if (typeof args === 'string') { try { args = JSON.parse(args); } catch { /* keep raw input */ } }
+        addCall(turn, { id: item.call_id || item.id, name: item.name, input: args }, time, item);
+      } else if (item.type === 'function_call_output') {
+        results.set(String(item.call_id || item.tool_use_id || ''), { ...item, time, source: event });
+      } else if (item.type === 'message' && item.role === 'user') {
+        currentCodexTurn = String(explicitTurn || `codex-turn-${++codexTurnIndex}`);
+      }
+      continue;
+    }
+
+    if (type === 'user') {
+      for (const item of asArray(message.content)) {
+        if (item?.type === 'tool_result' || item?.type === 'function_call_output') {
+          results.set(String(item.tool_use_id || item.call_id || ''), { ...item, time, source: event });
+        }
+      }
+      const usage = event.usage || event.info?.total_token_usage;
+      if (usage && explicitTurn) noteUsage(String(explicitTurn), usage);
+      if (!asArray(message.content).some((item) => item?.type === 'tool_result' || item?.type === 'function_call_output')) {
+        currentCodexTurn = String(explicitTurn || `codex-turn-${++codexTurnIndex}`);
+      }
+      continue;
+    }
+
+    if (type === 'event_msg' && payload.type === 'token_count') {
+      const info = obj(payload.info);
+      const turnId = String(explicitTurn || currentCodexTurn);
+      if (info.last_token_usage) {
+        noteUsage(turnId, info.last_token_usage);
+        if (info.total_token_usage) codexPreviousTotal = getUsage(info.total_token_usage);
+      }
+      else if (info.total_token_usage) noteUsage(turnId, info.total_token_usage, true);
+      else if (info.input_tokens !== undefined || info.output_tokens !== undefined) noteUsage(turnId, info);
+      continue;
+    }
+
+    if (type === 'function_call_output' || type === 'tool_result') {
+      results.set(String(event.call_id || event.tool_use_id || ''), { ...event, time, source: event });
+    }
+  }
+
+  const spans = [];
+  const callsByTurn = new Map();
+  for (const call of calls) {
+    if (!callsByTurn.has(call.parent)) callsByTurn.set(call.parent, []);
+    callsByTurn.get(call.parent).push(call);
+  }
+  for (const turn of turns.values()) {
+    const childCalls = callsByTurn.get(turn.id) || [];
+    const childEnds = [];
+    const turnUsage = usageByTurn.get(turn.id) || { input: 0, output: 0, raw: {} };
+    for (const call of childCalls) {
+      const result = results.get(call.id);
+      const resultTime = result?.time;
+      const end = resultTime !== undefined && resultTime > call.time ? resultTime : call.time;
+      childEnds.push(end);
+      const content = resultContent(result);
+      const failed = Boolean(result?.is_error || result?.error || result?.status === 'error');
+      spans.push(makeSpan(
+        traceId, `tool-${stableId(call.id)}`, turn.id, call.name, call.time, end, {
+          'agent.kind': 'tool', 'tool.name': call.name,
+          'tool.input': sanitizeValue(call.input, 'input'),
+          'tool.output': sanitizeValue(content, 'output'),
+          'tool.pending': !result,
+          input_tokens: 0, output_tokens: 0, cost_usd: 0,
+        }, { call: call.source, result: result?.source || result || null },
+        failed ? 'error' : 'unset', failed ? text(content).slice(0, 500) : '',
+      ));
+    }
+    for (const end of childEnds) if (end > turn.end) turn.end = end;
+    const end = turn.end > turn.start ? turn.end : turn.start;
+    spans.push(makeSpan(traceId, turn.id, '', 'Assistant turn', turn.start, end, {
+      ...sanitizeValue(turnUsage.raw),
+      'agent.kind': 'assistant',
+      input_tokens: turnUsage.input,
+      output_tokens: turnUsage.output,
+      cost_usd: calculateCost(turnUsage.input, turnUsage.output, rates),
+    }, turn.source));
+  }
+
+  if (!spans.length) {
+    const now = BigInt(Date.now()) * NS_PER_MS;
+    spans.push(makeSpan(traceId, 'empty-session', '', 'Agent session', now, now, { 'agent.kind': 'session' }, {}));
+  }
+  return spans;
+}
+
+export function parseAgentJsonlText(input, options) { return parseAgentJsonl(input, options); }

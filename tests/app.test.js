@@ -50,7 +50,7 @@ test('every relative import resolves on disk (file:// has no resolver)', () => {
     for (const m of text.matchAll(/from\s+['"](\.[^'"]+)['"]/g)) {
       const target = resolve(dirname(file), m[1]);
       assert.ok(existsSync(target), `${file}: import "${m[1]}" does not exist`);
-      assert.ok(/\.(js|mjs)$/.test(m[1]), `${file}: import "${m[1]}" needs a file extension`);
+      assert.ok(/\.(js|mjs|ts)$/.test(m[1]), `${file}: import "${m[1]}" needs a file extension`);
     }
   }
 });
