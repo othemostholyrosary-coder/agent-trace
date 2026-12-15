@@ -1,6 +1,6 @@
 {
   "name": "agent-trace",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": false,
   "bin": { "agent-trace": "./cli/dev-server.js" },
   "description": "Privacy-first local live viewer for Claude Code and Codex agent traces.",

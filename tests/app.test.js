@@ -85,3 +85,9 @@ test('index.html loads the app as an ES module with a relative path', () => {
   assert.match(html, /from '\.\/src\/ui\.js'/);
   assert.match(html, /href="\.\/styles\/app\.css"/);
 });
+
+test('welcome screen labels agent OTLP JSON and explains timestamp limits', () => {
+  assert.match(html, /Claude Code \/ Codex OTLP\/JSON/);
+  assert.match(html, /Claude groups tool calls in one JSONL record/);
+  assert.match(html, /Codex\s+records calls separately and can provide per-call starts/);
+});

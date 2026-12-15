@@ -2,6 +2,33 @@
 
 import { unionLength } from './model.js';
 
+const INPUT_TOKEN_KEYS = ['input_tokens', 'gen_ai.usage.input_tokens', 'llm.token_count.prompt', 'prompt_tokens'];
+const OUTPUT_TOKEN_KEYS = ['output_tokens', 'gen_ai.usage.output_tokens', 'llm.token_count.completion', 'completion_tokens'];
+const COST_KEYS = ['cost_usd', 'gen_ai.usage.cost_usd', 'llm.cost_usd'];
+
+function numericAttribute(attributes, keys) {
+  for (const key of keys) {
+    if (attributes[key] === undefined) continue;
+    const value = Number(attributes[key]);
+    if (Number.isFinite(value) && value >= 0) return value;
+  }
+  return 0;
+}
+
+/** Read common GenAI/LLM usage attributes without assuming a provider price. */
+export function spanUsage(span) {
+  const attributes = span.attributes || {};
+  const inputTokens = numericAttribute(attributes, INPUT_TOKEN_KEYS);
+  const outputTokens = numericAttribute(attributes, OUTPUT_TOKEN_KEYS);
+  return {
+    inputTokens,
+    outputTokens,
+    totalTokens: inputTokens + outputTokens,
+    cost: numericAttribute(attributes, COST_KEYS),
+    estimatedCost: Boolean(attributes['cost.estimated'] || attributes['agent.cost_estimated']),
+  };
+}
+
 /**
  * Per-service rollup: span count, wall-clock time occupied, self time and errors.
  * "Total time" is the union of that service's span intervals, so overlapping
@@ -17,6 +44,9 @@ export function serviceSummary(trace) {
         spanCount: 0,
         totalTime: 0,
         selfTime: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
         errorCount: 0,
         maxDuration: 0,
         intervals: [],
@@ -25,6 +55,10 @@ export function serviceSummary(trace) {
     }
     row.spanCount += 1;
     row.selfTime += span.selfTime;
+    const usage = spanUsage(span);
+    row.inputTokens += usage.inputTokens;
+    row.outputTokens += usage.outputTokens;
+    row.totalTokens += usage.totalTokens;
     row.maxDuration = Math.max(row.maxDuration, span.duration);
     if (span.statusCode === 'error') row.errorCount += 1;
     row.intervals.push([span.start, span.start + span.duration]);

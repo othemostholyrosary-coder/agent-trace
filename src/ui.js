@@ -8,7 +8,7 @@ import { parseTraceText } from './parsers/detect.js';
 import { ParseError } from './parsers/common.js';
 import { buildTrace } from './model.js';
 import { computeCriticalPath } from './criticalPath.js';
-import { serviceSummary, traceStats, formatDuration, formatPercent } from './stats.js';
+import { serviceSummary, spanUsage, traceStats, formatDuration, formatPercent } from './stats.js';
 import { initTheme, cycleTheme, currentMode, isDark, serviceColor } from './theme.js';
 import { createWaterfall, ROW_HEIGHT } from './render/waterfall.js';
 import { createMinimap } from './render/minimap.js';
@@ -293,12 +293,19 @@ function connectLiveStream() {
 
 function updateAgentTotals() {
   if (!dom.agentTotals || !state.trace) return;
-  let cost=0, input=0, output=0;
+  let cost = 0, input = 0, output = 0, estimatedCost = false;
   for (const span of state.trace.spans) {
-    const a=span.attributes||{}; cost += Number(a.cost_usd||0);
-    input += Number(a.input_tokens||0); output += Number(a.output_tokens||0);
+    const usage = spanUsage(span);
+    cost += usage.cost;
+    input += usage.inputTokens;
+    output += usage.outputTokens;
+    estimatedCost ||= usage.estimatedCost;
   }
-  dom.agentTotals.textContent = `$${cost.toFixed(4)} · ${(input+output).toLocaleString()} tokens (in ${input.toLocaleString()} / out ${output.toLocaleString()})`;
+  const tokens = input + output;
+  dom.agentTotals.hidden = tokens === 0 && cost === 0;
+  if (dom.agentTotals.hidden) return;
+  const costText = cost > 0 ? `${estimatedCost ? '~' : ''}$${cost < 0.01 ? cost.toFixed(4) : cost.toFixed(2)} · ` : '';
+  dom.agentTotals.textContent = `${costText}${tokens.toLocaleString()} tokens (in ${input.toLocaleString()} / out ${output.toLocaleString()})`;
 }
 
 function recolor() {
@@ -488,6 +495,7 @@ function renderStats() {
         el('th', { text: 'spans' }),
         el('th', { text: 'total' }),
         el('th', { text: 'self' }),
+        el('th', { class: 'num', text: 'tokens' }),
         el('th', { text: 'errors' }),
       ]),
     ]),
@@ -503,6 +511,7 @@ function renderStats() {
           el('td', { class: 'num', text: String(row.spanCount) }),
           el('td', { class: 'num', text: formatDuration(row.totalTime) }),
           el('td', { class: 'num', text: formatDuration(row.selfTime) }),
+          el('td', { class: 'num', text: row.totalTokens.toLocaleString() }),
           el('td', { class: `num${row.errorCount ? ' bad' : ''}`, text: String(row.errorCount) }),
         ]),
       ),

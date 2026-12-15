@@ -4,7 +4,7 @@
 // attribute values and status messages come from an untrusted file and must
 // never be interpreted as markup.
 
-import { formatDuration, formatPercent } from '../stats.js';
+import { formatDuration, formatPercent, spanUsage } from '../stats.js';
 
 export function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
@@ -104,6 +104,22 @@ export function renderDetail(container, ctx) {
       ]),
     ),
   );
+
+  const usage = spanUsage(span);
+  if (usage.totalTokens > 0 || usage.cost > 0) {
+    const rows = [
+      ['Input tokens', usage.inputTokens.toLocaleString()],
+      ['Output tokens', usage.outputTokens.toLocaleString()],
+      ['Total tokens', usage.totalTokens.toLocaleString()],
+    ];
+    if (usage.cost > 0) {
+      rows.push([
+        usage.estimatedCost ? 'Cost estimate' : 'Cost',
+        `${usage.estimatedCost ? '~' : ''}$${usage.cost < 0.01 ? usage.cost.toFixed(4) : usage.cost.toFixed(2)}`,
+      ]);
+    }
+    container.appendChild(section('Model usage', defList(rows)));
+  }
 
   // --- identity -------------------------------------------------------------
   container.appendChild(

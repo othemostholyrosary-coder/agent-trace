@@ -20,7 +20,7 @@
         <span class="brand-mark" aria-hidden="true"></span>
         <span class="brand-name">trace waterfall viewer</span>
         <span class="badge" id="format-badge"></span>
-        <span class="badge" id="agent-totals">$0.0000 · 0 tokens</span>
+        <span class="badge" id="agent-totals" hidden></span>
       </div>
       <div class="summary" id="summary"></div>
       <div class="actions">
@@ -118,12 +118,17 @@
         </p>
 
         <div class="formats">
-          <span class="badge">OTLP/JSON</span>
+          <span class="badge">Claude Code / Codex OTLP/JSON</span>
           <span class="badge">Jaeger JSON</span>
           <span class="badge">Zipkin v2</span>
           <span class="badge">collector file exporter (NDJSON)</span>
           <span class="muted small">detected automatically</span>
         </div>
+        <p class="muted small">
+          For Claude Code or Codex, drop an exported OTLP/JSON trace (not protobuf). Timestamp note:
+          Claude groups tool calls in one JSONL record, so those calls share its start time; Codex
+          records calls separately and can provide per-call starts.
+        </p>
 
         <div class="welcome-cols">
           <div>

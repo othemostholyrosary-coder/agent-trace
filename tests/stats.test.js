@@ -33,6 +33,17 @@ test('overlapping spans in one service are not double counted', () => {
   assert.equal(serviceSummary(t)[0].totalTime, 100);
 });
 
+test('service rollup sums token usage from common GenAI and agent attributes', () => {
+  const t = buildTrace([
+    span('1111111111111111', '', 0, 100, { 'gen_ai.usage.input_tokens': 120, 'gen_ai.usage.output_tokens': 30 }),
+    span('2222222222222222', '', 0, 80, { input_tokens: 20, output_tokens: 10 }),
+  ]);
+  const [row] = serviceSummary(t);
+  assert.equal(row.inputTokens, 140);
+  assert.equal(row.outputTokens, 40);
+  assert.equal(row.totalTokens, 180);
+});
+
 test('trace stats report shape, depth, errors and slowest spans', () => {
   const t = buildTrace(parseTraceText(fixtureText('otlp.json')).spans);
   const stats = traceStats(t, computeCriticalPath(t), 3);
@@ -73,7 +84,7 @@ test('formatPercent guards against zero and tiny shares', () => {
   assert.equal(formatPercent(1, 100), '1.0%');
 });
 
-function span(spanId, parentSpanId, startNs, endNs) {
+function span(spanId, parentSpanId, startNs, endNs, attributes = {}) {
   return {
     traceId: 'a'.repeat(32),
     spanId,
@@ -85,7 +96,7 @@ function span(spanId, parentSpanId, startNs, endNs) {
     endAbs: BigInt(endNs),
     statusCode: 'unset',
     statusMessage: '',
-    attributes: {},
+    attributes,
     resourceAttributes: {},
     events: [],
     links: [],

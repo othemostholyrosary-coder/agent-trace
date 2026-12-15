@@ -257,6 +257,7 @@ export function parseAgentJsonl(input, { rates = DEFAULT_RATES, traceId = 'agent
       input_tokens: turnUsage.input,
       output_tokens: turnUsage.output,
       cost_usd: calculateCost(turnUsage.input, turnUsage.output, rates),
+      'cost.estimated': true,
     }, turn.source));
   }
 
