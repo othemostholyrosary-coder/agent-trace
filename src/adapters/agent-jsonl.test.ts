@@ -26,6 +26,7 @@ test('redacts secrets, sensitive fields and local paths',()=>{
  assert.equal(safe.api_key,'[REDACTED]');
  assert.equal(safe.file,'[LOCAL_PATH]');
  assert.match(safe.body,/REDACTED/);
+ assert.equal(sanitizeValue({input_tokens:123,output_tokens:45}).input_tokens,123);
 });
 
 test('adapts Codex response items and aggregate token-count events',()=>{

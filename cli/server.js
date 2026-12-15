@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-const root = path.resolve(path.dirname(process.argv[1]), '..');
+const root = path.resolve(path.dirname(fs.realpathSync(process.argv[1])), '..');
 const demo = process.argv.includes('--demo');
 const demoTrace = [
   {type:'assistant',timestamp:new Date(Date.now()-2200).toISOString(),message:{id:'demo-turn',role:'assistant',usage:{input_tokens:1842,output_tokens:236},content:[{type:'tool_use',id:'call-read',name:'Read',input:{file_path:'/workspace/src/app.js'}} ,{type:'tool_use',id:'call-grep',name:'Grep',input:{pattern:'TODO',path:'/workspace/src'}}]}},

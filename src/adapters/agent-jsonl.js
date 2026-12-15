@@ -23,6 +23,7 @@ function redactText(value) {
     .replace(/\b[A-Z]:\\Users\\[^\s"'`]+/gi, '[LOCAL_PATH]');
 }
 export function sanitizeValue(value, key = '') {
+  if (/^(?:input|output|total|cached|cache_read|cache_creation|prompt|completion)[_-]?tokens?$/i.test(key)) return value;
   if (/secret|token|password|authorization|api[_-]?key|credential|env(?:ironment)?(?:_?var)?/i.test(key)) return '[REDACTED]';
   if (Array.isArray(value)) return value.map((v) => sanitizeValue(v, key));
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, sanitizeValue(v, k)]));
